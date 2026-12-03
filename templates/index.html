@@ -26,7 +26,7 @@
                 <option value="ADMIN">ADMIN [OPERATOR MODE]</option>
             </select>
             <b>ENTER USERNAME <label>*</label></b>
-            <input type="number" id="nor_input" name="USER_NAME" placeholder="ENTER YOUR USERNAME">
+            <input type="number" id="nor_input" value="{{data|safe}}" name="USER_NAME" placeholder="ENTER YOUR USERNAME">
             <b>ENTER PASSWORD <label>*</label></b>
             <input type="password" id="nor_input" name="PWD" placeholder="ENTER YOUR PASSWORD">
         </form>

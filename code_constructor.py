@@ -315,7 +315,7 @@ ADM ID:- {user_id}<br>STUDENT NAME:-{name}<br>FATHER :- {father}<br>MOTHER :- {m
         for row in cursor.fetchall():
             user_id,_,name,father,mother,gender,_,dob,add,mob,adhaar,_,d,t = row
             html_text_t += f'''<div id="notifi"><div id="noti_heading">DATE:- {d}, TIME :- {t}</div>
-ADM ID:- {user_id}<br>STUDENT NAME:-{name}<br>FATHER :- {father}<br>MOTHER :- {mother}<br>GENDER :- {gender}<br>DATE OF BIRTH:- {dob}<br>ADDRESS :- {add}<br>MOBILE N0.:- {mob}<br>ADHAAR :- {adhaar}<br>
+ID:- {user_id}<br>TEACHER NAME:-{name}<br>FATHER :- {father}<br>MOTHER :- {mother}<br>GENDER :- {gender}<br>DATE OF BIRTH:- {dob}<br>ADDRESS :- {add}<br>MOBILE N0.:- {mob}<br>ADHAAR :- {adhaar}<br>
 <form action="/DATA_RESTORER" method="post"><input type="number" name="user_id" value="{user_id}" hidden><input name="user_type" value="TEACHER" hidden><button id="nor_btn">RESTORE TEACHER &#x21BB;</button></form>
 </div>'''
         cursor.execute('SELECT * FROM ADMISSION_REQUEST WHERE STATUS = "REJECTED";')

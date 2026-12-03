@@ -2,14 +2,17 @@
 from dotenv import load_dotenv
 load_dotenv()
 #############################
-from flask import Flask,render_template,request,redirect,session,url_for,send_file
-import random,json,os,my_cryptography,uuid
+from flask import Flask,render_template,request,redirect,session,url_for,send_file,make_response
+import random,json,os,my_cryptography,uuid,datetime
 from cryptography.fernet import InvalidToken
 import code_constructor as cc
 import functions as funt
 
 app = Flask(__name__)
 app.secret_key = os.environ.get('SECRET_KEY')
+app.permanent_session_lifetime = datetime.timedelta(minutes=30)
+app.config['SESSION_REFRESH_EACH_REQUEST'] = False
+app.config['SESSION_SAVE_EACH_REQUEST'] = True
 temporary_data = {}
 
 # NEVER DISCOMMENT THE BELOW CODE WHEN YOU ARE REPAIRING THIS APP.!!!!!!!!!!!!!!
@@ -57,6 +60,9 @@ def welcome_page():
                 return render_template("index.html",error="""<div class="warning">USER NAME IS BLOCKED BY APP ADMIN.!!! FOR ANY ISSUE CONTACT <a style="text-decoration:none;" href="https://wa.me/9897432207" target="_blank">+919897432207</a> OR <a style="text-decoration:none;" href="https://wa.me/8273998585" target="_blank">+918273998585</a>.</div>""")
             his=''
             ip = request.form.get('ip_address')
+            ###session work
+            session.clear()
+            session.permanent = True
             session["user_id"] = U_N
             session["role"] = log_type
             session["real_role"] = log_type
@@ -66,6 +72,9 @@ def welcome_page():
             session["session_token"] = session_token
             cursor.execute("""INSERT INTO ACTIVE_SESSIONS(USER_ID, USER_TYPE, SESSION_TOKEN) VALUES (?, ?, ?) ON CONFLICT(USER_ID, USER_TYPE) DO UPDATE SET SESSION_TOKEN = excluded.SESSION_TOKEN""", (str(U_N), log_type, session_token))
             funt.Data().data_base_function(conn)
+            response = make_response(redirect(url_for('dashboard')))
+            response.set_cookie('remember_login_id', str(U_N), max_age=30*24*60*60,httponly=True,samesite='Lax')  # Cookie expires in 30 days
+            ####
             if session['role'] != 'ADMIN':
                 conn,cursor = funt.Functions().data_base_function()
                 #close app
@@ -93,7 +102,8 @@ def welcome_page():
                 funt.Data().data_base_function(conn)
             return redirect(url_for('dashboard'))
         return render_template("index.html",error="""<div class="warning">EITHER USER NAME OR PASSWORD IS WRONG!!!</div>""")
-    return render_template("index.html")
+    saved_username = str(request.cookies.get('remembered_login_id'))
+    return render_template("index.html",data=saved_username)
 
 @app.route("/dashboard", methods=["GET","POST"])
 def dashboard():
@@ -136,6 +146,10 @@ MAY YOUR JOURNEY AHEAD OF FULL OF ACHIEVEMENTS AND HAPPINESS.
             funt.Data().data_base_function(conn)
             if 'universal_admin' not in session:
                 universal_code = '''<b><i><u>NOTE:-</u> <font style="color: red;">FIRST LOGIN UNIVERSAL ADMIN.</font></i></b><br>'''
+            else:
+                universal_code=f'''
+                <a href="{url_for('command_box')}"><button id="dash_btn"><b id="btn"><i class="fa fa-terminal"></i></b><br><br>COMMAND BOX</button></a>
+                <a href="{url_for('close_app')}"><button id="dash_btn"><b id="btn"><i class="fa fa-clock-o"></i></b><br><br>CLOSE APP</button></a>'''
             return render_template("admin/dashboard.html",universal_code=universal_code)
     else:
         return redirect(url_for("welcome_page"))
@@ -149,6 +163,8 @@ def logout():
         return redirect(url_for('dashboard'))
     else:
         session.clear()
+        response = make_response(redirect(url_for('welcome_page')))
+        response.delete_cookie('remembered_login_id')
         return redirect(url_for('welcome_page'))
 
 @app.route('/confirmation',methods=['GET'])
