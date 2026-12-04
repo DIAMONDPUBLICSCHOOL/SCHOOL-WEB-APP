@@ -10,11 +10,14 @@ import functions as funt
 
 app = Flask(__name__)
 app.secret_key = os.environ.get('SECRET_KEY')
-app.permanent_session_lifetime = datetime.timedelta(minutes=30)
-app.config['SESSION_REFRESH_EACH_REQUEST'] = False
-app.config['SESSION_SAVE_EACH_REQUEST'] = True
+app.permanent_session_lifetime = datetime.timedelta(days=7)
+app.config['SESSION_REFRESH_EACH_REQUEST'] = True
+app.config.update(SESSION_COOKIE_HTTPONLY=True,SESSION_COOKIE_SECURE=True,SESSION_COOKIE_SAMESITE="Lax",SESSION_REFRESH_EACH_REQUEST=True)
 temporary_data = {}
 
+app.config['SESSION_COOKIE_HTTPONLY'] = True
+app.config['SESSION_COOKIE_SECURE'] = True
+app.config['SESSION_COOKIE_SAMESITE'] = 'Lax'
 # NEVER DISCOMMENT THE BELOW CODE WHEN YOU ARE REPAIRING THIS APP.!!!!!!!!!!!!!!
 # @app.errorhandler(Exception)
 # def handle_all_errors(e):
@@ -60,7 +63,8 @@ def welcome_page():
                 return render_template("index.html",error="""<div class="warning">USER NAME IS BLOCKED BY APP ADMIN.!!! FOR ANY ISSUE CONTACT <a style="text-decoration:none;" href="https://wa.me/9897432207" target="_blank">+919897432207</a> OR <a style="text-decoration:none;" href="https://wa.me/8273998585" target="_blank">+918273998585</a>.</div>""")
             his=''
             ip = request.form.get('ip_address')
-            ###session work
+
+            ####session & cookies work
             session.clear()
             session.permanent = True
             session["user_id"] = U_N
@@ -73,8 +77,15 @@ def welcome_page():
             cursor.execute("""INSERT INTO ACTIVE_SESSIONS(USER_ID, USER_TYPE, SESSION_TOKEN) VALUES (?, ?, ?) ON CONFLICT(USER_ID, USER_TYPE) DO UPDATE SET SESSION_TOKEN = excluded.SESSION_TOKEN""", (str(U_N), log_type, session_token))
             funt.Data().data_base_function(conn)
             response = make_response(redirect(url_for('dashboard')))
-            response.set_cookie('remember_login_id', str(U_N), max_age=30*24*60*60,httponly=True,samesite='Lax')  # Cookie expires in 30 days
+            response.delete_cookie('remember_login_id')
+            response.delete_cookie('remember_login_pwd')
+            response.delete_cookie('remember_login_role')
+            # Cookie expires in 30 days
+            response.set_cookie('remember_login_id', str(U_N), max_age=30*24*60*60,httponly=True,samesite='Lax')  
+            response.set_cookie('remember_login_pwd', str(my_cryptography.log_pin_encrypt(PWD)), max_age=30*24*60*60,httponly=True,samesite='Lax')
+            response.set_cookie('remember_login_role', log_type, max_age=30*24*60*60,httponly=True,samesite='Lax')
             ####
+
             if session['role'] != 'ADMIN':
                 conn,cursor = funt.Functions().data_base_function()
                 #close app
@@ -100,10 +111,21 @@ def welcome_page():
                 his += f';{ip.replace(',','').replace(';','')},{str(d).replace(',','').replace(';','')},{str(t).replace(',','').replace(';','')}'
                 cursor.execute('UPDATE LOG_HISTORY SET HISTORY = ? WHERE USER_ID = ? AND USER_TYPE = ?',(his,U_N,log_type))
                 funt.Data().data_base_function(conn)
-            return redirect(url_for('dashboard'))
+            return response#####
         return render_template("index.html",error="""<div class="warning">EITHER USER NAME OR PASSWORD IS WRONG!!!</div>""")
-    saved_username = str(request.cookies.get('remembered_login_id'))
-    return render_template("index.html",data=saved_username)
+    saved_username = str(request.cookies.get('remember_login_id',''))
+    saved_password = str(request.cookies.get('remember_login_pwd',''))
+    saved_role = str(request.cookies.get('remember_login_role',''))
+    if saved_username.strip() is not None and saved_password.strip() is not None and saved_role.strip() is not None:
+        te,ad,st = '','',''
+        if saved_role == "STUDENT":
+            st = 'selected'
+        elif saved_role == "TEACHER":
+            te = 'selected'
+        else:
+            ad = 'selected'
+        return render_template("index.html",user_name=saved_username,user_password=my_cryptography.log_pin_decypt(saved_password),role=f'''<option value="STUDENT" {st}>STUDENT</option><option value="TEACHER" {te}>TEACHER</option><option value="ADMIN" {ad}>ADMIN [OPERATOR MODE]</option>''')
+    return render_template("index.html",role='<option value="STUDENT">STUDENT</option><option value="TEACHER">TEACHER</option><option value="ADMIN">ADMIN [OPERATOR MODE]</option>')
 
 @app.route("/dashboard", methods=["GET","POST"])
 def dashboard():
@@ -162,9 +184,15 @@ def logout():
         session["user_id"] = 1
         return redirect(url_for('dashboard'))
     else:
+        conn,cursor = funt.Functions().data_base_function()
+        cursor.execute('DELETE FROM ACTIVE_SESSIONS WHERE USER_ID = ? AND USER_TYPE = ?',(str(session["user_id"]), session["role"]))
+        funt.Functions().data_base_function(conn)
         session.clear()
-        response = make_response(redirect(url_for('welcome_page')))
-        response.delete_cookie('remembered_login_id')
+        # response = make_response(redirect(url_for('welcome_page')))
+        # response.delete_cookie('remember_login_id')
+        # response.delete_cookie('remember_login_pwd')
+        # response.delete_cookie('remember_login_role')
+        # return response ##### not want to remove after logout.
         return redirect(url_for('welcome_page'))
 
 @app.route('/confirmation',methods=['GET'])

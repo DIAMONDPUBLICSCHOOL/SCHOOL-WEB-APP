@@ -21,14 +21,12 @@
             <label id="error">{{error|safe}}</label><br>
             <b>CHOOSE LOGIN TYPE <label>*</label></b>
             <select id="nor_opt" name="LOG_TYPE">
-                <option value="STUDENT">STUDENT</option>
-                <option value="TEACHER">TEACHER</option>
-                <option value="ADMIN">ADMIN [OPERATOR MODE]</option>
+                {{role|safe}}
             </select>
             <b>ENTER USERNAME <label>*</label></b>
-            <input type="number" id="nor_input" value="{{data|safe}}" name="USER_NAME" placeholder="ENTER YOUR USERNAME">
+            <input type="number" id="nor_input" value="{{user_name|safe}}" name="USER_NAME" placeholder="ENTER YOUR USERNAME">
             <b>ENTER PASSWORD <label>*</label></b>
-            <input type="password" id="nor_input" name="PWD" placeholder="ENTER YOUR PASSWORD">
+            <input type="password" id="nor_input" value="{{user_password|safe}}" name="PWD" placeholder="ENTER YOUR PASSWORD">
         </form>
         <button onclick="run()" type="submit" id="nor_btn"><b>LOGIN <i class="fa fa-sign-in"></i></b></button>
         </fieldset>
