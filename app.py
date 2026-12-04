@@ -44,6 +44,7 @@ def log_check(permit=None):
 @app.route("/", methods=["GET","POST"])
 def welcome_page():
     if request.method == "POST":
+        role_code = '<option value="STUDENT">STUDENT</option><option value="TEACHER">TEACHER</option><option value="ADMIN">ADMIN [OPERATOR MODE]</option>'
         conn,cursor = funt.Functions().data_base_function()
         log_type = request.form.get('LOG_TYPE')
         U_N = request.form.get('USER_NAME')
@@ -60,7 +61,7 @@ def welcome_page():
             cursor.execute('SELECT * FROM BLOCK_USER WHERE USER_ID = ? AND USER_TYPE = ?',(U_N,log_type))
             if cursor.fetchone() is not None:
                 funt.Data().data_base_function()
-                return render_template("index.html",error="""<div class="warning">USER NAME IS BLOCKED BY APP ADMIN.!!! FOR ANY ISSUE CONTACT <a style="text-decoration:none;" href="https://wa.me/9897432207" target="_blank">+919897432207</a> OR <a style="text-decoration:none;" href="https://wa.me/8273998585" target="_blank">+918273998585</a>.</div>""")
+                return render_template("index.html",error="""<div class="warning">USER NAME IS BLOCKED BY APP ADMIN.!!! FOR ANY ISSUE CONTACT <a style="text-decoration:none;" href="https://wa.me/9897432207" target="_blank">+919897432207</a> OR <a style="text-decoration:none;" href="https://wa.me/8273998585" target="_blank">+918273998585</a>.</div>""",role=role_code)
             his=''
             ip = request.form.get('ip_address')
 
@@ -112,7 +113,7 @@ def welcome_page():
                 cursor.execute('UPDATE LOG_HISTORY SET HISTORY = ? WHERE USER_ID = ? AND USER_TYPE = ?',(his,U_N,log_type))
                 funt.Data().data_base_function(conn)
             return response#####
-        return render_template("index.html",error="""<div class="warning">EITHER USER NAME OR PASSWORD IS WRONG!!!</div>""")
+        return render_template("index.html",error="""<div class="warning">EITHER USER NAME OR PASSWORD IS WRONG!!!</div>""",role=role_code)
     saved_username = str(request.cookies.get('remember_login_id',''))
     saved_password = str(request.cookies.get('remember_login_pwd',''))
     saved_role = str(request.cookies.get('remember_login_role',''))
@@ -125,7 +126,7 @@ def welcome_page():
         else:
             ad = 'selected'
         return render_template("index.html",user_name=saved_username,user_password=my_cryptography.log_pin_decypt(saved_password),role=f'''<option value="STUDENT" {st}>STUDENT</option><option value="TEACHER" {te}>TEACHER</option><option value="ADMIN" {ad}>ADMIN [OPERATOR MODE]</option>''')
-    return render_template("index.html",role='<option value="STUDENT">STUDENT</option><option value="TEACHER">TEACHER</option><option value="ADMIN">ADMIN [OPERATOR MODE]</option>')
+    return render_template("index.html",role=role_code)
 
 @app.route("/dashboard", methods=["GET","POST"])
 def dashboard():
